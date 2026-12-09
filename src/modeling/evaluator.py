@@ -10,6 +10,7 @@ import seaborn as sns
 from sklearn.metrics import (
     confusion_matrix,
     f1_score,
+    precision_score,
     recall_score,
     roc_auc_score,
     roc_curve,
@@ -212,9 +213,111 @@ def plot_all_roc_curves(results_dir: str | Path = "reports/results") -> Path:
     plt.close(fig)
     return out_path
 
+def threshold_analysis(y_true, y_proba, thresholds=None) -> pd.DataFrame:
+    """Quét nhiều ngưỡng cắt để đánh giá sự đánh đổi giữa Precision, Recall, F1 và FPR."""
+    if thresholds is None:
+        thresholds = np.round(np.arange(0.10, 0.91, 0.05), 2)
+
+    y_true_arr = np.asarray(y_true, dtype=int)
+    y_proba_arr = np.asarray(y_proba, dtype=float)
+    rows = []
+
+    for th in thresholds:
+        y_pred = (y_proba_arr >= th).astype(int)
+        tn, fp, fn, tp = confusion_matrix(y_true_arr, y_pred, labels=[0, 1]).ravel()
+        fpr = fp / (fp + tn) if (fp + tn) > 0 else 0.0
+        rows.append({
+            "threshold": round(float(th), 4),
+            "precision": round(float(precision_score(y_true_arr, y_pred, zero_division=0)), 4),
+            "recall": round(float(recall_score(y_true_arr, y_pred, zero_division=0)), 4),
+            "f1": round(float(f1_score(y_true_arr, y_pred, zero_division=0)), 4),
+            "fpr": round(float(fpr), 4),
+        })
+    return pd.DataFrame(rows)
+
+
+def find_best_threshold(
+    y_true,
+    y_proba,
+    metric: str = "f1",
+    min_recall: float | None = None,
+) -> dict:
+    """Tìm ngưỡng tối ưu theo metric ('f1', 'recall', 'precision'), có thể kèm ràng buộc min_recall."""
+    thresholds = np.round(np.arange(0.05, 0.96, 0.01), 2)
+    df = threshold_analysis(y_true, y_proba, thresholds=thresholds)
+
+    candidates = df[df["recall"] >= min_recall] if min_recall is not None else df
+    if candidates.empty:
+        candidates = df
+
+    best_row = candidates.sort_values(by=[metric, "recall"], ascending=False).iloc[0]
+    return {
+        "threshold": float(best_row["threshold"]),
+        "precision": float(best_row["precision"]),
+        "recall": float(best_row["recall"]),
+        "f1": float(best_row["f1"]),
+    }
+
+
+def plot_threshold_tuning(
+    y_true,
+    y_proba,
+    model_name: str = "lightgbm",
+) -> Path:
+    """Vẽ đồ thị Precision / Recall / F1 theo ngưỡng và đánh dấu ngưỡng tối ưu F1."""
+    figures_dir = PROJECT_ROOT / "reports" / "figures"
+    figures_dir.mkdir(parents=True, exist_ok=True)
+
+    df = threshold_analysis(y_true, y_proba, thresholds=np.round(np.arange(0.05, 0.96, 0.02), 2))
+    best_f1 = find_best_threshold(y_true, y_proba, metric="f1")
+
+    fig, ax = plt.subplots(figsize=(7.5, 5))
+    ax.plot(df["threshold"], df["precision"], lw=2, label="Precision", color="#2980b9")
+    ax.plot(df["threshold"], df["recall"], lw=2, label="Recall (Bắt nợ xấu)", color="#e74c3c")
+    ax.plot(df["threshold"], df["f1"], lw=2.5, label="F1-Score", color="#27ae60")
+    ax.axvline(
+        best_f1["threshold"],
+        color="#27ae60",
+        linestyle="--",
+        lw=1.5,
+        label=f"Best F1 th={best_f1['threshold']:.2f} (F1={best_f1['f1']:.4f})",
+    )
+    ax.axvline(0.5, color="gray", linestyle=":", lw=1.2, label="Default th=0.50")
+
+    ax.set_xlabel("Ngưỡng phân loại (Threshold)")
+    ax.set_ylabel("Giá trị chỉ số")
+    ax.set_title(f"Phân tích Ngưỡng quyết định (Threshold Tuning) — {model_name}")
+    ax.set_xlim(0.05, 0.95)
+    ax.set_ylim(0, 1.02)
+    ax.legend(loc="best")
+    ax.grid(alpha=0.3)
+
+    out_path = figures_dir / "threshold_tuning.png"
+    fig.savefig(out_path, dpi=150, bbox_inches="tight")
+    plt.close(fig)
+    return out_path
+
 if __name__ == "__main__":
     df_cmp = compare_models()
     print("\n=== BẢNG SO SÁNH CÁC MÔ HÌNH ===")
     print(df_cmp.to_string(index=False))
     roc_path = plot_all_roc_curves()
     print(f"\nĐã lưu biểu đồ ROC tổng hợp tại: {roc_path}")
+
+    # Threshold Tuning cho mô hình vô địch (LightGBM)
+    lgbm_proba_path = PROJECT_ROOT / "reports" / "results" / "lightgbm_test_proba.csv"
+    if lgbm_proba_path.exists():
+        df_lgbm = pd.read_csv(lgbm_proba_path)
+        df_th = threshold_analysis(df_lgbm["y_true"], df_lgbm["y_proba"])
+        th_csv = PROJECT_ROOT / "reports" / "results" / "threshold_analysis_lightgbm.csv"
+        df_th.to_csv(th_csv, index=False)
+
+        best_f1 = find_best_threshold(df_lgbm["y_true"], df_lgbm["y_proba"], metric="f1")
+        best_rec80 = find_best_threshold(df_lgbm["y_true"], df_lgbm["y_proba"], metric="f1", min_recall=0.80)
+        th_plot = plot_threshold_tuning(df_lgbm["y_true"], df_lgbm["y_proba"], model_name="lightgbm")
+
+        print("\n=== THRESHOLD TUNING (LightGBM) ===")
+        print("  Tối ưu F1:               ", best_f1)
+        print("  Tối ưu F1 (Recall>=0.80):", best_rec80)
+        print(f"  Đã lưu bảng: {th_csv}")
+        print(f"  Đã lưu ảnh:  {th_plot}")
