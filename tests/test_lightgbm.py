@@ -124,7 +124,7 @@ def test_streamlit_initial_render():
     app = AppTest.from_file(str(train.PROJECT_ROOT / "app" / "main.py"))
     app.run(timeout=30)
     assert not app.exception
-    assert len(app.tabs) == 3
+    assert len(app.tabs) == 4
 
 
 def test_streamlit_single_prediction(tmp_path, monkeypatch, fitted_search):
@@ -141,11 +141,11 @@ def test_streamlit_single_prediction(tmp_path, monkeypatch, fitted_search):
     joblib.dump(fitted_search.best_estimator_, model_dir / "lightgbm.joblib")
     monkeypatch.setattr(config_module, "load_config", lambda: config)
     app = AppTest.from_file(str(train.PROJECT_ROOT / "app" / "main.py")).run(timeout=30)
-    next(b for b in app.button if b.label == "Dự đoán").click().run(timeout=30)
+    next(b for b in app.button if b.label == "Chấm điểm & Giải thích SHAP").click().run(timeout=30)
     assert not app.exception
-    assert len(app.metric) == 1
-    next(n for n in app.number_input if n.label == "Số năm lịch sử tín dụng").set_value(99)
-    next(b for b in app.button if b.label == "Dự đoán").click().run(timeout=30)
+    assert len(app.metric) >= 4
+    next(n for n in app.number_input if n.label == "Lịch sử tín dụng (năm)").set_value(99)
+    next(b for b in app.button if b.label == "Chấm điểm & Giải thích SHAP").click().run(timeout=30)
     assert not app.exception
     assert any("Lịch sử tín dụng" in e.value for e in app.error)
 
