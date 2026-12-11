@@ -96,8 +96,8 @@ streamlit run app/main.py
 
 | STT | Họ và tên | MSSV | Vai trò & Module phụ trách |
 |---:|---|---|---|
-| 1 | [Thành viên 1] | [...] | Khám phá dữ liệu (EDA), Tiền xử lý & Pipeline chống rò rỉ (`notebooks/01_eda.ipynb`, `src/data/`) |
-| 2 | [Thành viên 2] | [...] | Huấn luyện 5 mô hình, SMOTE & Tối ưu siêu tham số (`src/modeling/trainer.py`, `notebooks/02_model_experiments.ipynb`) |
-| 3 | [Thành viên 3] | [...] | Đánh giá (`ROC-AUC`, `Gini`, `F1`, `Recall`), Threshold Tuning & Calibration (`src/modeling/evaluator.py`, `calibration.py`) |
-| 4 | [Thành viên 4] | [...] | Quy đổi Điểm tín dụng (`300–850`) & Giải thích mô hình SHAP (`src/scoring/`, `notebooks/03_shap_and_scorecard.ipynb`) |
-| 5 | [Thành viên 5] | [...] | Giao diện trực quan Streamlit + Plotly, tích hợp hệ thống & Báo cáo (`app/`, `reports/`, `tests/`) |
+| 1 | [Đỗ Việt Long] | [20235769] | Khám phá dữ liệu (EDA), Tiền xử lý & Pipeline chống rò rỉ (`notebooks/01_eda.ipynb`, `src/data/`) |
+| 2 | [Lê Việt Hòa] | [20235718] | Huấn luyện 5 mô hình, SMOTE & Tối ưu siêu tham số (`src/modeling/trainer.py`, `notebooks/02_model_experiments.ipynb`) |
+| 3 | [Võ Huy Hoàng] | [20235731] | Đánh giá (`ROC-AUC`, `Gini`, `F1`, `Recall`), Threshold Tuning & Calibration (`src/modeling/evaluator.py`, `calibration.py`) |
+| 4 | [Phạm Hải Nam] | [20235791] | Quy đổi Điểm tín dụng (`300–850`) & Giải thích mô hình SHAP (`src/scoring/`, `notebooks/03_shap_and_scorecard.ipynb`) |
+| 5 | [Phạm Đào Việt Hoàng] | [20235727] | Giao diện trực quan Streamlit + Plotly, tích hợp hệ thống & Báo cáo (`app/`, `reports/`, `tests/`) |
