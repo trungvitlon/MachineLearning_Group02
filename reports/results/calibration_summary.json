@@ -1,9 +1,11 @@
 {
   "brier_raw": 0.0527,
-  "brier_cal": 0.0577,
+  "brier_cal": 0.0521,
   "mean_pred_raw": 0.2252,
-  "mean_pred_cal": 0.1696,
+  "mean_pred_cal": 0.2205,
   "actual_rate": 0.2187,
+  "brier_prior": 0.0577,
+  "method": "isotonic_oof",
   "pi_real": 0.2187,
   "model": "lightgbm"
 }

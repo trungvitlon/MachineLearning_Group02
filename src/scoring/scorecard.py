@@ -1,4 +1,5 @@
 from pathlib import Path
+import joblib
 import numpy as np
 import pandas as pd
 import matplotlib
@@ -7,7 +8,7 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 
 from src.data.loader import load_and_split_data
-from src.modeling.calibration import adjust_prior
+from src.modeling.calibration import adjust_prior, calibrate_proba
 from src.utils.config import PROJECT_ROOT, load_config
 
 
@@ -102,7 +103,12 @@ if __name__ == "__main__":
     proba_path = PROJECT_ROOT / "reports" / "results" / "lightgbm_test_proba.csv"
     df_proba = pd.read_csv(proba_path)
 
-    pd_cal = adjust_prior(df_proba["y_proba"], pi_real=pi_real, pi_train=0.5)
+    cal_path = PROJECT_ROOT / "models" / "calibrator.joblib"
+    if cal_path.exists():
+        calibrator = joblib.load(cal_path)
+        pd_cal = calibrate_proba(df_proba["y_proba"], calibrator)
+    else:
+        pd_cal = adjust_prior(df_proba["y_proba"], pi_real=pi_real, pi_train=0.5)
     scores = prob_to_score(pd_cal, config=config)
 
     val_df = validate_scorecard(df_proba["y_true"], scores)

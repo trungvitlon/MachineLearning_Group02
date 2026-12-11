@@ -55,7 +55,7 @@ def create_explainer(pipeline):
 
 def _extract_positive_shap(explainer, X_trans: np.ndarray) -> tuple[float, np.ndarray]:
     """Lấy (base_value, shap_values_2d) cho lớp nợ xấu (= 1) an toàn với mọi phiên bản shap/lgbm."""
-    raw_sv = explainer.shap_values(X_trans)
+    raw_sv = explainer(X_trans).values
     if isinstance(raw_sv, list):
         sv = np.asarray(raw_sv[1], dtype=float)
     elif np.asarray(raw_sv).ndim == 3:
